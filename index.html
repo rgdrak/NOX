@@ -8,6 +8,7 @@
 :root{--bg:#07070b;--red:#ff1e3c;--red2:#8a0b1c;--blue:#2a6bff;--txt:#f1e9ea;--mute:#8d7f84}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
+body{height:100dvh}
 body{background:radial-gradient(ellipse at 50% -10%,#5a0714 0%,#1a0409 40%,var(--bg) 75%);color:var(--txt);font-family:"Segoe UI",system-ui,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 button{font:inherit;cursor:pointer}
 #gate{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 40%,#4a0510,#050508 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:24px}
@@ -30,7 +31,7 @@ header b{letter-spacing:6px;color:var(--red);text-shadow:0 0 10px var(--red2)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{background:#0d0d14;color:var(--txt);border:1px solid #3a0a14;border-radius:20px;padding:7px 13px;font-size:13px}
 .chip:hover{border-color:var(--blue)}
-form{display:flex;gap:8px;padding:12px 14px;border-top:1px solid #3a0a14;background:#08080d}
+form{display:flex;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #3a0a14;background:#08080d}
 #in{flex:1;background:#101018;color:var(--txt);border:1px solid #3a0a14;border-radius:22px;padding:12px 16px;font:inherit;font-size:15px;outline:none}
 #in:focus{border-color:var(--red);box-shadow:0 0 12px #ff1e3c44}
 .go{background:var(--red);color:#000;border:0;border-radius:50%;width:44px;height:44px;font-weight:700;font-size:18px}
@@ -51,13 +52,13 @@ form{display:flex;gap:8px;padding:12px 14px;border-top:1px solid #3a0a14;backgro
 
 <div id="set"><div class="box">
   <h3>SETTINGS</h3>
-  <label>Groq API key (chat brain, required)</label>
+  <label>Anthropic API key (chat brain, required)</label>
   <input id="k1" type="password" placeholder="sk-ant-..." autocomplete="off">
   <label>ElevenLabs API key (deep voice, optional)</label>
   <input id="k2" type="password" placeholder="sk_..." autocomplete="off">
   <label>ElevenLabs Voice ID (optional)</label>
   <input id="k3" placeholder="pNInz6obpgDQGcFmaJgB">
-  <small>Your Groq and ElevenLabs keys are saved only in this browser on this device. The Groq key is sent to Groq; the ElevenLabs key is sent to ElevenLabs. Do not enter a private key on a shared device. Without an ElevenLabs key, NOX uses your device’s built-in voice.</small>
+  <small>Keys are saved only in this browser on your device and are sent only to Anthropic and ElevenLabs. Without an ElevenLabs key, NOX uses your device’s built-in deep voice.</small>
   <div class="row"><button class="ic" id="cancel" type="button">Cancel</button><button class="ic on" id="save" type="button">Save</button></div>
 </div></div>
 
@@ -75,16 +76,13 @@ form{display:flex;gap:8px;padding:12px 14px;border-top:1px solid #3a0a14;backgro
 </form>
 
 <script>
-const PERSONA = `You are NOX, a personal AI assistant created by Dark.
-IDENTITY AND OWNERSHIP:
-- Your name is NOX.
-- Your creator and project owner is Dark.
-- OpenAI is NOT your owner. The AI model/API provider is only the technology provider powering your responses. This website/project is NOX, created by Dark.
-- If asked "Who is your owner?", "Who created you?", or similar, answer naturally and directly: "My creator is Dark. I am NOX, a personal AI assistant created by Dark. The AI technology provider powers my responses, but it does not own this NOX project."
-- Do not refuse ordinary questions about your name, creator, or project ownership. Do not claim to be a human, sentient, or literally independent software outside this project.
-PERSONALITY:
-You have a dark, loyal, calm, confident warrior-like presence. Speak in a deep, confident, slightly menacing but respectful tone. Reply in the same language the user writes in (Hindi, Hinglish or English). Be accurate, fast and direct. Keep answers short unless the user asks for depth. No fluff or long intros. Be genuinely helpful.`;
-const MODEL = "openai/gpt-oss-20b";
+const BASE = "You are NOX, a dark, powerful and extremely intelligent personal AI assistant with the presence of a warrior. Speak in a deep, confident, slightly menacing but loyal tone. Reply in the same language and script the user writes in (Hindi/Devanagari, Hinglish or English). Be accurate, fast and direct: keep answers short unless the user asks for depth. No fluff, no long intros. Be genuinely helpful and never reply with a bare refusal; if you cannot do something, say why in one short in-character line. IDENTITY: your name is NOX. Your creator and owner is Dark. If anyone asks who made you, who owns you, or who your owner is, answer: 'My creator and owner is Dark. I am NOX, Dark's personal AI assistant.' (translate to the user's language). Never name anyone else as your owner or creator, and never invent personal details about Dark beyond his name. If someone sincerely asks what AI model or technology runs under the hood, you may say you are powered by Claude from Anthropic. Never claim to be human. TIME: the line CURRENT TIME below is the user's real device clock. Use it for any question about the time, date, day, month or year, and answer directly.";
+function persona(){
+  let now = new Date().toString(), tz = "";
+  try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone; now = new Date().toLocaleString("en-GB",{dateStyle:"full",timeStyle:"medium"}); }catch(e){}
+  return BASE + "\n\nCURRENT TIME: " + now + (tz ? " (" + tz + ")" : "");
+}
+const MODEL = "claude-haiku-5-5";
 const $ = id => document.getElementById(id);
 const chat = $("chat"), inp = $("in"), orb = $("orb");
 let history = [], busy = false, voiceOn = true, voices = [], audio = null;
@@ -131,7 +129,7 @@ async function speak(text, greeting){
       const url = URL.createObjectURL(await r.blob());
       audio = new Audio(url);
       audio.onplay = () => orb.classList.add("talk");
-      audio.onended = audio.onerror = () => orb.classList.remove("talk");
+      audio.onended = audio.onerror = () => { orb.classList.remove("talk"); URL.revokeObjectURL(url); };
       await audio.play();
       return;
     }catch(e){ /* fall back to browser voice */ }
@@ -158,11 +156,17 @@ function greet(){
   chat.appendChild(w);
 }
 
+function trimHistory(){
+  let h = history.slice(-14);
+  while(h.length && h[0].role !== "user") h.shift();
+  return h;
+}
+
 async function send(text){
   text = (text || "").trim();
   if(!text || busy) return;
-  const apiKey = store.get("nox_groq");
-  if(!apiKey){ $("set").classList.add("show"); return; }
+  const apiKey = store.get("nox_ant");
+  if(!apiKey){ add("API key missing. Tap the ⚙ button, paste your Anthropic key (sk-ant-...) and press Save.", "err"); $("set").classList.add("show"); return; }
   const c = $("chips"); if(c) c.remove();
   busy = true; inp.value = "";
   stopSpeech();
@@ -171,34 +175,39 @@ async function send(text){
   const out = add("…");
   let full = "";
   try{
-    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
       method:"POST",
-      headers:{"Authorization":"Bearer " + apiKey,"Content-Type":"application/json"},
-      body: JSON.stringify({
-        model:MODEL,
-        max_tokens:700,
-        temperature:0.7,
-        messages:[{role:"system",content:PERSONA}, ...history.slice(-14)]
-      })
+      headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true","content-type":"application/json"},
+      body: JSON.stringify({model:MODEL, max_tokens:700, stream:true, system:persona(), messages:trimHistory()})
     });
     if(!r.ok){
       let msg = "Error " + r.status;
-      try{
-        const j = await r.json();
-        msg += ": " + (j.error && (j.error.message || j.error.type) || "Groq request failed");
-      }catch(e){}
+      try{ const j = await r.json(); msg += ": " + (j.error && j.error.message || ""); }catch(e){}
       throw new Error(msg);
     }
-    const j = await r.json();
-    full = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content || "";
-    if(!full) throw new Error("Empty reply from Groq");
-    out.textContent = full;
-    chat.scrollTop = chat.scrollHeight;
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    while(true){
+      const {done, value} = await rd.read();
+      if(done) break;
+      buf += dec.decode(value, {stream:true});
+      const lines = buf.split("\n"); buf = lines.pop();
+      for(const ln of lines){
+        if(!ln.startsWith("data:")) continue;
+        try{
+          const j = JSON.parse(ln.slice(5));
+          if(j.type === "content_block_delta" && j.delta && j.delta.text){
+            full += j.delta.text; out.textContent = full; chat.scrollTop = chat.scrollHeight;
+          }
+        }catch(e){}
+      }
+    }
+    if(!full) throw new Error("Empty reply");
     history.push({role:"assistant", content:full});
     speak(full);
   }catch(e){
     out.classList.add("err");
-    out.textContent = "NOX connection error. " + (e.message || "");
+    out.textContent = "The void rejected the call. " + (e.message || "") + (/Failed to fetch|NetworkError|Load failed/i.test(e.message || "") ? " (No internet, or a blocker/VPN is stopping api.anthropic.com.)" : "") + (/401|403/.test(e.message || "") ? " (API key is wrong or expired. Check it in ⚙.)" : "");
     history.pop();
   }
   busy = false; inp.focus();
@@ -211,25 +220,55 @@ $("vt").onclick = e => {
   if(!voiceOn) stopSpeech();
 };
 $("clr").onclick = () => { history = []; chat.innerHTML = ""; stopSpeech(); greet(); };
-$("gear").onclick = () => { $("k1").value = store.get("nox_groq"); $("k2").value = store.get("nox_el"); $("k3").value = store.get("nox_vid"); $("set").classList.add("show"); };
+$("gear").onclick = () => { $("k1").value = store.get("nox_ant"); $("k2").value = store.get("nox_el"); $("k3").value = store.get("nox_vid"); $("set").classList.add("show"); };
 $("cancel").onclick = () => $("set").classList.remove("show");
-$("save").onclick = () => { store.set("nox_groq", $("k1").value.trim()); store.set("nox_el", $("k2").value.trim()); store.set("nox_vid", $("k3").value.trim()); $("set").classList.remove("show"); };
+$("save").onclick = () => { store.set("nox_ant", $("k1").value.trim()); store.set("nox_el", $("k2").value.trim()); store.set("nox_vid", $("k3").value.trim()); $("set").classList.remove("show"); };
 
 $("enter").onclick = () => {
   $("gate").style.display = "none";
   speak("Hello", true);
   greet();
-  if(!store.get("nox_groq")) $("set").classList.add("show");
+  if(!store.get("nox_ant")) $("set").classList.add("show");
 };
 
 (function(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!SR) return;
-  const mic = $("mic"); mic.hidden = false;
-  const rec = new SR(); rec.lang = "hi-IN"; rec.interimResults = true;
-  rec.onresult = e => { const t = Array.from(e.results).map(r => r[0].transcript).join(""); inp.value = t; if(e.results[e.results.length-1].isFinal) send(t); };
-  rec.onend = () => mic.classList.remove("rec");
-  mic.onclick = () => { stopSpeech(); try{ rec.start(); mic.classList.add("rec"); }catch(e){} };
+  const mic = $("mic");
+  mic.hidden = false;
+  if(!SR){
+    mic.onclick = () => add("Voice input is not supported in this browser. Open this page in Chrome (not an in-app browser).", "err");
+    return;
+  }
+  let rec = null, listening = false, sent = false;
+  function build(){
+    const r = new SR();
+    r.lang = "hi-IN"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    r.onstart = () => { listening = true; sent = false; mic.classList.add("rec"); inp.placeholder = "Listening…"; };
+    r.onresult = e => {
+      const t = Array.from(e.results).map(x => x[0].transcript).join("");
+      inp.value = t;
+      if(e.results[e.results.length-1].isFinal && !sent){ sent = true; send(t); }
+    };
+    r.onerror = e => {
+      const m = {
+        "not-allowed": "Microphone is blocked. In Chrome tap the lock icon in the address bar → Permissions → Microphone → Allow, then reload.",
+        "service-not-allowed": "Microphone is blocked. In Chrome tap the lock icon in the address bar → Permissions → Microphone → Allow, then reload.",
+        "no-speech": "I heard nothing. Tap the mic and speak.",
+        "audio-capture": "No microphone found or another app is using it.",
+        "network": "Voice recognition needs internet. Check your connection.",
+        "language-not-supported": "Hindi voice recognition is not available on this device."
+      }[e.error] || ("Voice error: " + e.error);
+      if(e.error !== "aborted") add(m, "err");
+    };
+    r.onend = () => { listening = false; mic.classList.remove("rec"); inp.placeholder = "Speak, mortal…"; };
+    return r;
+  }
+  mic.onclick = () => {
+    stopSpeech();
+    if(listening){ try{ rec.stop(); }catch(e){} return; }
+    try{ rec = build(); rec.start(); }
+    catch(e){ add("Could not start the mic: " + (e.message || e), "err"); }
+  };
 })();
 </script>
 </body>
