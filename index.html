@@ -62,13 +62,13 @@ form{display:flex;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bott
 
 <div id="set"><div class="box">
   <h3>SETTINGS</h3>
-  <label>Anthropic API key (chat brain, required)</label>
-  <input id="k1" type="password" placeholder="sk-ant-..." autocomplete="off">
+  <label>Google Gemini API key (chat brain, required)</label>
+  <input id="k1" type="password" placeholder="AIza..." autocomplete="off">
   <label>ElevenLabs API key (deep voice, optional)</label>
   <input id="k2" type="password" placeholder="sk_..." autocomplete="off">
   <label>ElevenLabs Voice ID (optional)</label>
   <input id="k3" placeholder="pNInz6obpgDQGcFmaJgB">
-  <small>Keys are saved only in this browser on your device and are sent only to Anthropic and ElevenLabs. Without an ElevenLabs key, NOX uses your device’s built-in deep voice.</small>
+  <small>Keys are saved only in this browser on your device and are sent only to Google (Gemini) and ElevenLabs. Without an ElevenLabs key, NOX uses your device’s built-in deep voice.</small>
   <div class="row"><button class="ic" id="cancel" type="button">Cancel</button><button class="ic on" id="save" type="button">Save</button></div>
 </div></div>
 
@@ -92,7 +92,7 @@ function persona(){
   try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone; now = new Date().toLocaleString("en-GB",{dateStyle:"full",timeStyle:"medium"}); }catch(e){}
   return BASE + "\n\nCURRENT TIME: " + now + (tz ? " (" + tz + ")" : "");
 }
-const MODEL = "claude-sonnet-5-5";
+const MODEL = "gemini-2.5-flash";
 const $ = id => document.getElementById(id);
 const chat = $("chat"), inp = $("in"), orb = $("orb");
 let history = [], busy = false, voiceOn = true, voices = [], audio = null;
@@ -172,13 +172,11 @@ function trimHistory(){
   return h;
 }
 
-const API = "https://api.anthropic.com/v1/messages";
-const SEARCH = {type:"web_search_20250305", name:"web_search", max_uses:3};
-const TOOLS = [
-  {name:"set_timer", description:"Set a countdown timer or reminder that rings in this app (works while this page stays open).", input_schema:{type:"object", properties:{seconds:{type:"integer"}, label:{type:"string"}}, required:["seconds"]}},
-  {name:"open_link", description:"Show a tappable button that opens a URL or app link (YouTube or Google search, Google Maps, WhatsApp wa.me, tel:, mailto:).", input_schema:{type:"object", properties:{url:{type:"string"}, label:{type:"string"}}, required:["url","label"]}}
-];
-let useSearch = true;
+const API = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":streamGenerateContent?alt=sse";
+const TOOLS = [{functionDeclarations:[
+  {name:"set_timer", description:"Set a countdown timer or reminder that rings in this app (works while this page stays open).", parameters:{type:"OBJECT", properties:{seconds:{type:"INTEGER"}, label:{type:"STRING"}}, required:["seconds"]}},
+  {name:"open_link", description:"Show a tappable button that opens a URL or app link (YouTube or Google search, Google Maps, WhatsApp wa.me, tel:, mailto:).", parameters:{type:"OBJECT", properties:{url:{type:"STRING"}, label:{type:"STRING"}}, required:["url","label"]}}
+]}];
 
 function beep(){
   try{ const c = new (window.AudioContext || window.webkitAudioContext)();
@@ -204,7 +202,7 @@ function runTool(n, i){
 async function send(text){
   text = (text || "").trim();
   if(!text || busy) return;
-  const apiKey = store.get("nox_ant");
+  const apiKey = store.get("nox_gem");
   if(!apiKey){ add("API key missing. Tap the ⚙ button, paste your Anthropic key (sk-ant-...) and press Save.", "err"); $("set").classList.add("show"); return; }
   const c = $("chips"); if(c) c.remove();
   busy = true; inp.value = "";
@@ -213,20 +211,20 @@ async function send(text){
   history.push({role:"user", content:text});
   const out = add("…");
   let full = "";
-  const post = b => fetch(API, {method:"POST", headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true","content-type":"application/json"}, body:JSON.stringify(b)});
+  const post = b => fetch(API, {method:"POST", headers:{"x-goog-api-key":apiKey,"content-type":"application/json"}, body:JSON.stringify(b)});
   try{
-    const msgs = trimHistory();
+    const msgs = trimHistory().map(m => ({role: m.role === "assistant" ? "model" : "user", parts:[{text:m.content}]}));
     for(let round = 0; round < 5; round++){
-      const body = {model:MODEL, max_tokens:1200, stream:true, system:persona(), messages:msgs, tools:TOOLS.concat(useSearch ? [SEARCH] : [])};
-      let r = await post(body);
-      if(!r.ok && useSearch){ useSearch = false; body.tools = TOOLS; r = await post(body); }
+      const body = {systemInstruction:{parts:[{text:persona()}]}, contents:msgs, tools:TOOLS, generationConfig:{maxOutputTokens:1500, thinkingConfig:{thinkingBudget:0}}};
+      const r = await post(body);
       if(!r.ok){
         let msg = "Error " + r.status;
         try{ const j = await r.json(); msg += ": " + (j.error && j.error.message || ""); }catch(e){}
         throw new Error(msg);
       }
-      const rd = r.body.getReader(), dec = new TextDecoder(), blocks = {};
-      let buf = "", stop = "", turn = "";
+      const rd = r.body.getReader(), dec = new TextDecoder();
+      let buf = "";
+      const parts = [], calls = [];
       while(true){
         const {done, value} = await rd.read();
         if(done) break;
@@ -236,31 +234,26 @@ async function send(text){
           if(!ln.startsWith("data:")) continue;
           try{
             const j = JSON.parse(ln.slice(5));
-            if(j.type === "content_block_start"){ const cb = j.content_block; blocks[j.index] = {t:cb.type, id:cb.id, name:cb.name, json:""}; }
-            else if(j.type === "content_block_delta" && j.delta){
-              if(j.delta.text){ turn += j.delta.text; full += j.delta.text; out.textContent = full; chat.scrollTop = chat.scrollHeight; }
-              else if(j.delta.partial_json != null && blocks[j.index]) blocks[j.index].json += j.delta.partial_json;
+            const cand = j.candidates && j.candidates[0];
+            const ps = (cand && cand.content && cand.content.parts) || [];
+            for(const p of ps){
+              parts.push(p);
+              if(p.text && !p.thought){ full += p.text; out.textContent = full; chat.scrollTop = chat.scrollHeight; }
+              if(p.functionCall) calls.push(p);
             }
-            else if(j.type === "message_delta" && j.delta && j.delta.stop_reason) stop = j.delta.stop_reason;
           }catch(e){}
         }
       }
-      if(stop !== "tool_use") break;
-      const content = [], results = [];
-      if(turn) content.push({type:"text", text:turn});
-      for(const b of Object.values(blocks).filter(x => x.t === "tool_use")){
-        let args = {}; try{ args = JSON.parse(b.json || "{}"); }catch(e){}
-        content.push({type:"tool_use", id:b.id, name:b.name, input:args});
-        results.push({type:"tool_result", tool_use_id:b.id, content:runTool(b.name, args)});
-      }
-      msgs.push({role:"assistant", content}, {role:"user", content:results});
+      if(!calls.length) break;
+      msgs.push({role:"model", parts});
+      msgs.push({role:"user", parts: calls.map(p => ({functionResponse:{name:p.functionCall.name, response:{result: runTool(p.functionCall.name, p.functionCall.args || {})}}}))});
     }
     if(!full) throw new Error("Empty reply");
     history.push({role:"assistant", content:full});
     speak(full);
   }catch(e){
     out.classList.add("err");
-    out.textContent = "The void rejected the call. " + (e.message || "") + (/Failed to fetch|NetworkError|Load failed/i.test(e.message || "") ? " (No internet, or a blocker/VPN is stopping api.anthropic.com.)" : "") + (/401|403/.test(e.message || "") ? " (API key is wrong or expired. Check it in ⚙.)" : "");
+    out.textContent = "The void rejected the call. " + (e.message || "") + (/Failed to fetch|NetworkError|Load failed/i.test(e.message || "") ? " (No internet, or a blocker/VPN is stopping Google API.)" : "") + (/API key not valid|API_KEY_INVALID|Error 40[03]/i.test(e.message || "") ? " (Gemini key is wrong. Check it in ⚙.)" : "") + (/429|quota|RESOURCE_EXHAUSTED/i.test(e.message || "") ? " (Free limit reached. Wait a minute or try again later.)" : "");
     history.pop();
   }
   busy = false; inp.focus();
@@ -273,15 +266,15 @@ $("vt").onclick = e => {
   if(!voiceOn) stopSpeech();
 };
 $("clr").onclick = () => { history = []; chat.innerHTML = ""; stopSpeech(); greet(); };
-$("gear").onclick = () => { $("k1").value = store.get("nox_ant"); $("k2").value = store.get("nox_el"); $("k3").value = store.get("nox_vid"); $("set").classList.add("show"); };
+$("gear").onclick = () => { $("k1").value = store.get("nox_gem"); $("k2").value = store.get("nox_el"); $("k3").value = store.get("nox_vid"); $("set").classList.add("show"); };
 $("cancel").onclick = () => $("set").classList.remove("show");
-$("save").onclick = () => { store.set("nox_ant", $("k1").value.trim()); store.set("nox_el", $("k2").value.trim()); store.set("nox_vid", $("k3").value.trim()); $("set").classList.remove("show"); };
+$("save").onclick = () => { store.set("nox_gem", $("k1").value.trim()); store.set("nox_el", $("k2").value.trim()); store.set("nox_vid", $("k3").value.trim()); $("set").classList.remove("show"); };
 
 $("enter").onclick = () => {
   $("gate").style.display = "none";
   speak("Hello", true);
   greet();
-  if(!store.get("nox_ant")) $("set").classList.add("show");
+  if(!store.get("nox_gem")) $("set").classList.add("show");
 };
 
 (function(){
