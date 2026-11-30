@@ -92,7 +92,7 @@ function persona(){
   try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone; now = new Date().toLocaleString("en-GB",{dateStyle:"full",timeStyle:"medium"}); }catch(e){}
   return BASE + "\n\nCURRENT TIME: " + now + (tz ? " (" + tz + ")" : "");
 }
-const MODEL = "gemini-3.8-flash";
+const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"];
 const $ = id => document.getElementById(id);
 const chat = $("chat"), inp = $("in"), orb = $("orb");
 let history = [], busy = false, voiceOn = true, voices = [], audio = null;
@@ -172,7 +172,8 @@ function trimHistory(){
   return h;
 }
 
-const API = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":streamGenerateContent?alt=sse";
+const apiUrl = m => "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":streamGenerateContent?alt=sse";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TOOLS = [{functionDeclarations:[
   {name:"set_timer", description:"Set a countdown timer or reminder that rings in this app (works while this page stays open).", parameters:{type:"OBJECT", properties:{seconds:{type:"INTEGER"}, label:{type:"STRING"}}, required:["seconds"]}},
   {name:"open_link", description:"Show a tappable button that opens a URL or app link (YouTube or Google search, Google Maps, WhatsApp wa.me, tel:, mailto:).", parameters:{type:"OBJECT", properties:{url:{type:"STRING"}, label:{type:"STRING"}}, required:["url","label"]}}
@@ -211,7 +212,25 @@ async function send(text){
   history.push({role:"user", content:text});
   const out = add("…");
   let full = "";
-  const post = b => fetch(API, {method:"POST", headers:{"x-goog-api-key":apiKey,"content-type":"application/json"}, body:JSON.stringify(b)});
+  // Tries each model in order; on 503/429/500 retries once, then falls back to the next model.
+  const post = async b => {
+    let last = null;
+    for(const m of MODELS){
+      for(let attempt = 0; attempt < 2; attempt++){
+        try{
+          const r = await fetch(apiUrl(m), {method:"POST", headers:{"x-goog-api-key":apiKey,"content-type":"application/json"}, body:JSON.stringify(b)});
+          if(r.ok) return r;
+          last = r;
+          if(![429,500,503,504].includes(r.status)) return r;
+          await sleep(900 * (attempt + 1));
+        }catch(e){
+          if(attempt === 1 && m === MODELS[MODELS.length-1]) throw e;
+          await sleep(900);
+        }
+      }
+    }
+    return last;
+  };
   try{
     const msgs = trimHistory().map(m => ({role: m.role === "assistant" ? "model" : "user", parts:[{text:m.content}]}));
     for(let round = 0; round < 5; round++){
