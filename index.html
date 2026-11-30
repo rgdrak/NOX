@@ -51,13 +51,13 @@ form{display:flex;gap:8px;padding:12px 14px;border-top:1px solid #3a0a14;backgro
 
 <div id="set"><div class="box">
   <h3>SETTINGS</h3>
-  <label>Anthropic API key (chat brain, required)</label>
+  <label>Groq API key (chat brain, required)</label>
   <input id="k1" type="password" placeholder="sk-ant-..." autocomplete="off">
   <label>ElevenLabs API key (deep voice, optional)</label>
   <input id="k2" type="password" placeholder="sk_..." autocomplete="off">
   <label>ElevenLabs Voice ID (optional)</label>
   <input id="k3" placeholder="pNInz6obpgDQGcFmaJgB">
-  <small>Your Groq and ElevenLabs keys are saved only in this browser on this device. Groq key is sent to Groq; ElevenLabs key is sent to ElevenLabs. Do not enter a private key on a shared device. Without an ElevenLabs key, NOX uses your device’s built-in voice.</small>
+  <small>Your Groq and ElevenLabs keys are saved only in this browser on this device. The Groq key is sent to Groq; the ElevenLabs key is sent to ElevenLabs. Do not enter a private key on a shared device. Without an ElevenLabs key, NOX uses your device’s built-in voice.</small>
   <div class="row"><button class="ic" id="cancel" type="button">Cancel</button><button class="ic on" id="save" type="button">Save</button></div>
 </div></div>
 
@@ -75,7 +75,15 @@ form{display:flex;gap:8px;padding:12px 14px;border-top:1px solid #3a0a14;backgro
 </form>
 
 <script>
-const PERSONA = "You are NOX, a dark, powerful and extremely intelligent AI with the presence of a warrior. Speak in a deep, confident, slightly menacing but loyal tone. Reply in the same language the user writes in (Hindi, Hinglish or English). Be accurate, fast and direct: keep answers short unless the user asks for depth. No fluff, no long intros. Be genuinely helpful.";
+const PERSONA = `You are NOX, a personal AI assistant created by Dark.
+IDENTITY AND OWNERSHIP:
+- Your name is NOX.
+- Your creator and project owner is Dark.
+- OpenAI is NOT your owner. The AI model/API provider is only the technology provider powering your responses. This website/project is NOX, created by Dark.
+- If asked "Who is your owner?", "Who created you?", or similar, answer naturally and directly: "My creator is Dark. I am NOX, a personal AI assistant created by Dark. The AI technology provider powers my responses, but it does not own this NOX project."
+- Do not refuse ordinary questions about your name, creator, or project ownership. Do not claim to be a human, sentient, or literally independent software outside this project.
+PERSONALITY:
+You have a dark, loyal, calm, confident warrior-like presence. Speak in a deep, confident, slightly menacing but respectful tone. Reply in the same language the user writes in (Hindi, Hinglish or English). Be accurate, fast and direct. Keep answers short unless the user asks for depth. No fluff or long intros. Be genuinely helpful.`;
 const MODEL = "openai/gpt-oss-20b";
 const $ = id => document.getElementById(id);
 const chat = $("chat"), inp = $("in"), orb = $("orb");
