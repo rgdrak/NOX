@@ -57,7 +57,7 @@ form{display:flex;gap:8px;padding:12px 14px;border-top:1px solid #3a0a14;backgro
   <input id="k2" type="password" placeholder="sk_..." autocomplete="off">
   <label>ElevenLabs Voice ID (optional)</label>
   <input id="k3" placeholder="pNInz6obpgDQGcFmaJgB">
-  <small>Keys are saved only in this browser on your device and are sent only to Anthropic and ElevenLabs. Without an ElevenLabs key, NOX uses your device’s built-in deep voice.</small>
+  <small>Your Groq and ElevenLabs keys are saved only in this browser on this device. Groq key is sent to Groq; ElevenLabs key is sent to ElevenLabs. Do not enter a private key on a shared device. Without an ElevenLabs key, NOX uses your device’s built-in voice.</small>
   <div class="row"><button class="ic" id="cancel" type="button">Cancel</button><button class="ic on" id="save" type="button">Save</button></div>
 </div></div>
 
@@ -76,7 +76,7 @@ form{display:flex;gap:8px;padding:12px 14px;border-top:1px solid #3a0a14;backgro
 
 <script>
 const PERSONA = "You are NOX, a dark, powerful and extremely intelligent AI with the presence of a warrior. Speak in a deep, confident, slightly menacing but loyal tone. Reply in the same language the user writes in (Hindi, Hinglish or English). Be accurate, fast and direct: keep answers short unless the user asks for depth. No fluff, no long intros. Be genuinely helpful.";
-const MODEL = "claude-haiku-5-5";
+const MODEL = "openai/gpt-oss-20b";
 const $ = id => document.getElementById(id);
 const chat = $("chat"), inp = $("in"), orb = $("orb");
 let history = [], busy = false, voiceOn = true, voices = [], audio = null;
@@ -153,7 +153,7 @@ function greet(){
 async function send(text){
   text = (text || "").trim();
   if(!text || busy) return;
-  const apiKey = store.get("nox_ant");
+  const apiKey = store.get("nox_groq");
   if(!apiKey){ $("set").classList.add("show"); return; }
   const c = $("chips"); if(c) c.remove();
   busy = true; inp.value = "";
@@ -163,39 +163,34 @@ async function send(text){
   const out = add("…");
   let full = "";
   try{
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
+    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method:"POST",
-      headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true","content-type":"application/json"},
-      body: JSON.stringify({model:MODEL, max_tokens:700, stream:true, system:PERSONA, messages:history.slice(-14)})
+      headers:{"Authorization":"Bearer " + apiKey,"Content-Type":"application/json"},
+      body: JSON.stringify({
+        model:MODEL,
+        max_tokens:700,
+        temperature:0.7,
+        messages:[{role:"system",content:PERSONA}, ...history.slice(-14)]
+      })
     });
     if(!r.ok){
       let msg = "Error " + r.status;
-      try{ const j = await r.json(); msg += ": " + (j.error && j.error.message || ""); }catch(e){}
+      try{
+        const j = await r.json();
+        msg += ": " + (j.error && (j.error.message || j.error.type) || "Groq request failed");
+      }catch(e){}
       throw new Error(msg);
     }
-    const rd = r.body.getReader(), dec = new TextDecoder();
-    let buf = "";
-    while(true){
-      const {done, value} = await rd.read();
-      if(done) break;
-      buf += dec.decode(value, {stream:true});
-      const lines = buf.split("\n"); buf = lines.pop();
-      for(const ln of lines){
-        if(!ln.startsWith("data:")) continue;
-        try{
-          const j = JSON.parse(ln.slice(5));
-          if(j.type === "content_block_delta" && j.delta && j.delta.text){
-            full += j.delta.text; out.textContent = full; chat.scrollTop = chat.scrollHeight;
-          }
-        }catch(e){}
-      }
-    }
-    if(!full) throw new Error("Empty reply");
+    const j = await r.json();
+    full = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content || "";
+    if(!full) throw new Error("Empty reply from Groq");
+    out.textContent = full;
+    chat.scrollTop = chat.scrollHeight;
     history.push({role:"assistant", content:full});
     speak(full);
   }catch(e){
     out.classList.add("err");
-    out.textContent = "The void rejected the call. " + (e.message || "");
+    out.textContent = "NOX connection error. " + (e.message || "");
     history.pop();
   }
   busy = false; inp.focus();
@@ -208,15 +203,15 @@ $("vt").onclick = e => {
   if(!voiceOn) stopSpeech();
 };
 $("clr").onclick = () => { history = []; chat.innerHTML = ""; stopSpeech(); greet(); };
-$("gear").onclick = () => { $("k1").value = store.get("nox_ant"); $("k2").value = store.get("nox_el"); $("k3").value = store.get("nox_vid"); $("set").classList.add("show"); };
+$("gear").onclick = () => { $("k1").value = store.get("nox_groq"); $("k2").value = store.get("nox_el"); $("k3").value = store.get("nox_vid"); $("set").classList.add("show"); };
 $("cancel").onclick = () => $("set").classList.remove("show");
-$("save").onclick = () => { store.set("nox_ant", $("k1").value.trim()); store.set("nox_el", $("k2").value.trim()); store.set("nox_vid", $("k3").value.trim()); $("set").classList.remove("show"); };
+$("save").onclick = () => { store.set("nox_groq", $("k1").value.trim()); store.set("nox_el", $("k2").value.trim()); store.set("nox_vid", $("k3").value.trim()); $("set").classList.remove("show"); };
 
 $("enter").onclick = () => {
   $("gate").style.display = "none";
   speak("Hello", true);
   greet();
-  if(!store.get("nox_ant")) $("set").classList.add("show");
+  if(!store.get("nox_groq")) $("set").classList.add("show");
 };
 
 (function(){
