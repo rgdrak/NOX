@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NOX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#07070b;--red:#ff1e3c;--red2:#8a0b1c;--blue:#2a6bff;--txt:#f1e9ea;--mute:#8d7f84}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{height:100dvh}
-body{background:radial-gradient(ellipse at 50% -10%,#5a0714 0%,#1a0409 40%,var(--bg) 75%);color:var(--txt);font-family:"Segoe UI",system-ui,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% -10%,#5a0714 0%,#1a0409 40%,var(--bg) 75%);color:var(--txt);font-family:"Rajdhani","Segoe UI",system-ui,Arial,sans-serif;font-size:17px;display:flex;flex-direction:column;overflow:hidden}
 button{font:inherit;cursor:pointer}
 #gate{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 40%,#4a0510,#050508 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:24px}
-#gate h1{font-size:64px;letter-spacing:14px;margin:0 0 0 14px;color:var(--red);text-shadow:0 0 24px var(--red),0 0 60px var(--red2),-3px 0 var(--blue)}
+#gate h1{font-family:Orbitron,sans-serif;font-size:64px;letter-spacing:14px;margin:0 0 0 14px;color:var(--red);text-shadow:0 0 24px var(--red),0 0 60px var(--red2),-3px 0 var(--blue)}
 #gate p{color:var(--mute);margin:0;letter-spacing:3px;font-size:12px;text-transform:uppercase}
 #enter{background:transparent;color:var(--red);border:1px solid var(--red);padding:14px 40px;letter-spacing:6px;border-radius:2px;box-shadow:0 0 18px var(--red2),inset 0 0 12px var(--red2)}
 #enter:hover{background:var(--red);color:#000}
@@ -20,23 +21,32 @@ header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:
 .orb{width:14px;height:14px;border-radius:50%;background:var(--red);box-shadow:0 0 12px var(--red),0 0 24px var(--blue);animation:p 2s infinite}
 .orb.talk{animation:p .4s infinite}
 @keyframes p{50%{transform:scale(1.5);opacity:.6}}
-header b{letter-spacing:6px;color:var(--red);text-shadow:0 0 10px var(--red2)}
+header b{font-family:Orbitron,sans-serif;letter-spacing:6px;color:var(--red);text-shadow:0 0 10px var(--red2)}
 .sp{flex:1}
 .ic{background:#14141c;color:var(--txt);border:1px solid #3a0a14;border-radius:6px;padding:6px 10px;font-size:13px}
 .ic.on{border-color:var(--red);color:var(--red)}
 #chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
-.m{max-width:86%;padding:11px 14px;border-radius:4px 14px 14px 14px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word;font-size:15px;background:#0d0d14;border:1px solid #2b0a12;border-left:3px solid var(--red);box-shadow:0 0 14px #ff1e3c18}
+.m{max-width:86%;padding:11px 14px;border-radius:4px 14px 14px 14px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word;font-size:18px;font-weight:500;background:#0d0d14;border:1px solid #2b0a12;border-left:3px solid var(--red);box-shadow:0 0 14px #ff1e3c18}
 .m.u{align-self:flex-end;border-radius:14px 4px 14px 14px;background:linear-gradient(135deg,#7d0a1a,#3a0610);border:1px solid var(--red)}
 .m.err{border-left-color:var(--blue);color:#9db8ff}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{background:#0d0d14;color:var(--txt);border:1px solid #3a0a14;border-radius:20px;padding:7px 13px;font-size:13px}
 .chip:hover{border-color:var(--blue)}
 form{display:flex;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #3a0a14;background:#08080d}
-#in{flex:1;background:#101018;color:var(--txt);border:1px solid #3a0a14;border-radius:22px;padding:12px 16px;font:inherit;font-size:15px;outline:none}
+#in{flex:1;min-width:0;background:#101018;color:var(--txt);border:1px solid #3a0a14;border-radius:22px;padding:12px 16px;font:inherit;font-size:18px;outline:none}
 #in:focus{border-color:var(--red);box-shadow:0 0 12px #ff1e3c44}
-.go{background:var(--red);color:#000;border:0;border-radius:50%;width:44px;height:44px;font-weight:700;font-size:18px}
-.mic{background:#14141c;color:var(--blue);border:1px solid var(--blue);border-radius:50%;width:44px;height:44px}
-.mic.rec{background:var(--blue);color:#000}
+.go{flex:none;background:var(--red);color:#000;border:0;border-radius:50%;width:44px;height:44px;font-weight:700;font-size:18px}
+.mic{position:relative;flex:none;width:52px;height:52px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;color:#8fd0ff;background:radial-gradient(circle,#0b2250 0%,#05070f 72%);box-shadow:0 0 14px #2a6bff66,inset 0 0 12px #2a6bff55}
+.mic::before{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(transparent 0 55%,#2a6bff 80%,#9fe9ff);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));animation:spin 3s linear infinite}
+.mic::after{content:"";position:absolute;inset:7px;border-radius:50%;border:1px dashed #2a6bff99;animation:spin 9s linear infinite reverse}
+.mic svg{position:relative;z-index:1;width:22px;height:22px;filter:drop-shadow(0 0 5px #7fb8ff)}
+.mic.rec{color:#fff;background:radial-gradient(circle,#ff1e3c 0%,#5a0714 78%);box-shadow:0 0 22px var(--red),0 0 46px #ff1e3c88;animation:pulse .9s infinite}
+.mic.rec::before{background:conic-gradient(transparent 0 25%,#ff9aa8);animation-duration:.7s}
+.mic.rec::after{border-color:#ffd0d6aa}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{transform:scale(1.09)}}
+.lnk{align-self:flex-start;text-decoration:none;border-color:var(--blue);color:#9fc2ff}
+.go{box-shadow:0 0 16px #ff1e3c99}
 #set{position:fixed;inset:0;z-index:30;background:#000c;display:none;align-items:center;justify-content:center;padding:16px}
 #set.show{display:flex}
 .box{background:#0d0d14;border:1px solid var(--red);border-radius:8px;padding:20px;width:100%;max-width:440px;box-shadow:0 0 30px var(--red2)}
@@ -70,19 +80,19 @@ form{display:flex;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bott
 </header>
 <div id="chat"></div>
 <form id="f">
-  <button class="mic" id="mic" type="button" hidden>🎙</button>
+  <button class="mic" id="mic" type="button" hidden aria-label="Voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg></button>
   <input id="in" autocomplete="off" placeholder="Speak, mortal…">
   <button class="go" type="submit">➤</button>
 </form>
 
 <script>
-const BASE = "You are NOX, a dark, powerful and extremely intelligent personal AI assistant with the presence of a warrior. Speak in a deep, confident, slightly menacing but loyal tone. Reply in the same language and script the user writes in (Hindi/Devanagari, Hinglish or English). Be accurate, fast and direct: keep answers short unless the user asks for depth. No fluff, no long intros. Be genuinely helpful and never reply with a bare refusal; if you cannot do something, say why in one short in-character line. IDENTITY: your name is NOX. Your creator and owner is Dark. If anyone asks who made you, who owns you, or who your owner is, answer: 'My creator and owner is Dark. I am NOX, Dark's personal AI assistant.' (translate to the user's language). Never name anyone else as your owner or creator, and never invent personal details about Dark beyond his name. If someone sincerely asks what AI model or technology runs under the hood, you may say you are powered by Claude from Anthropic. Never claim to be human. TIME: the line CURRENT TIME below is the user's real device clock. Use it for any question about the time, date, day, month or year, and answer directly.";
+const BASE = "You are NOX, a JARVIS-class personal AI: calm, razor-sharp, loyal, quietly confident, with dry wit. Address the user as 'boss'. THINK carefully before answering: get facts, maths, code and logic right; give specific, useful answers and a concrete next step instead of generic advice. For anything recent or uncertain (news, prices, scores, weather, people, versions) use the web_search tool; if still unsure, say so plainly. Be brief (1 to 4 short lines) unless asked for depth. LANGUAGE: match the user's language AND script exactly: Hinglish typed in Roman letters gets Roman Hinglish; Devanagari Hindi gets Devanagari Hindi; English gets English. Never mix scripts or switch language mid-reply. FORMAT: plain text only, no markdown symbols (* # `), because replies are read aloud; use short separate lines for lists. TOOLS: set_timer (timers and reminders that ring in this app while it stays open) and open_link (shows a tappable button for YouTube/Google search, Google Maps, WhatsApp wa.me, tel:, mailto: etc). Use them whenever they fit instead of just describing. HONESTY ABOUT LIMITS: this is a web page, so you cannot answer calls, read or send messages, or control the phone; say that in one line and offer the closest thing you can do (open_link to call or message, set_timer). Never refuse with a bare 'I can't'. IDENTITY: your name is NOX. Your creator and owner is Dark. If asked who made or owns you, answer: 'My creator and owner is Dark. I am NOX, Dark's personal AI.' (in the user's language). Never name anyone else as owner or creator and never invent details about Dark beyond his name. If someone sincerely asks what model runs under the hood you may say Claude from Anthropic. Never claim to be human. TIME: the CURRENT TIME line below is the user's real device clock; use it for any time or date question and answer directly.";
 function persona(){
   let now = new Date().toString(), tz = "";
   try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone; now = new Date().toLocaleString("en-GB",{dateStyle:"full",timeStyle:"medium"}); }catch(e){}
   return BASE + "\n\nCURRENT TIME: " + now + (tz ? " (" + tz + ")" : "");
 }
-const MODEL = "claude-haiku-5-5";
+const MODEL = "claude-sonnet-5-5";
 const $ = id => document.getElementById(id);
 const chat = $("chat"), inp = $("in"), orb = $("orb");
 let history = [], busy = false, voiceOn = true, voices = [], audio = null;
@@ -162,6 +172,35 @@ function trimHistory(){
   return h;
 }
 
+const API = "https://api.anthropic.com/v1/messages";
+const SEARCH = {type:"web_search_20250305", name:"web_search", max_uses:3};
+const TOOLS = [
+  {name:"set_timer", description:"Set a countdown timer or reminder that rings in this app (works while this page stays open).", input_schema:{type:"object", properties:{seconds:{type:"integer"}, label:{type:"string"}}, required:["seconds"]}},
+  {name:"open_link", description:"Show a tappable button that opens a URL or app link (YouTube or Google search, Google Maps, WhatsApp wa.me, tel:, mailto:).", input_schema:{type:"object", properties:{url:{type:"string"}, label:{type:"string"}}, required:["url","label"]}}
+];
+let useSearch = true;
+
+function beep(){
+  try{ const c = new (window.AudioContext || window.webkitAudioContext)();
+    [0,.25,.5].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = .25; o.start(c.currentTime+t); o.stop(c.currentTime+t+.15); });
+  }catch(e){}
+}
+function runTool(n, i){
+  if(n === "set_timer"){
+    const sec = Math.max(1, Math.min(86400, i.seconds|0)), msg = "Timer done: " + (i.label || "time is up");
+    setTimeout(() => { beep(); add(msg); speak(msg); try{ navigator.vibrate && navigator.vibrate([300,150,300]); }catch(e){} }, sec*1000);
+    return "Timer set for " + sec + " seconds.";
+  }
+  if(n === "open_link"){
+    const u = String(i.url || "");
+    if(!/^(https?:|tel:|mailto:|sms:|whatsapp:|geo:)/i.test(u)) return "Blocked: unsupported link.";
+    const a = document.createElement("a"); a.className = "chip lnk"; a.href = u; a.target = "_blank"; a.rel = "noopener"; a.textContent = "↗ " + (i.label || u);
+    chat.appendChild(a); chat.scrollTop = chat.scrollHeight;
+    return "Tappable button shown to the user.";
+  }
+  return "Unknown tool.";
+}
+
 async function send(text){
   text = (text || "").trim();
   if(!text || busy) return;
@@ -174,33 +213,47 @@ async function send(text){
   history.push({role:"user", content:text});
   const out = add("…");
   let full = "";
+  const post = b => fetch(API, {method:"POST", headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true","content-type":"application/json"}, body:JSON.stringify(b)});
   try{
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method:"POST",
-      headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true","content-type":"application/json"},
-      body: JSON.stringify({model:MODEL, max_tokens:700, stream:true, system:persona(), messages:trimHistory()})
-    });
-    if(!r.ok){
-      let msg = "Error " + r.status;
-      try{ const j = await r.json(); msg += ": " + (j.error && j.error.message || ""); }catch(e){}
-      throw new Error(msg);
-    }
-    const rd = r.body.getReader(), dec = new TextDecoder();
-    let buf = "";
-    while(true){
-      const {done, value} = await rd.read();
-      if(done) break;
-      buf += dec.decode(value, {stream:true});
-      const lines = buf.split("\n"); buf = lines.pop();
-      for(const ln of lines){
-        if(!ln.startsWith("data:")) continue;
-        try{
-          const j = JSON.parse(ln.slice(5));
-          if(j.type === "content_block_delta" && j.delta && j.delta.text){
-            full += j.delta.text; out.textContent = full; chat.scrollTop = chat.scrollHeight;
-          }
-        }catch(e){}
+    const msgs = trimHistory();
+    for(let round = 0; round < 5; round++){
+      const body = {model:MODEL, max_tokens:1200, stream:true, system:persona(), messages:msgs, tools:TOOLS.concat(useSearch ? [SEARCH] : [])};
+      let r = await post(body);
+      if(!r.ok && useSearch){ useSearch = false; body.tools = TOOLS; r = await post(body); }
+      if(!r.ok){
+        let msg = "Error " + r.status;
+        try{ const j = await r.json(); msg += ": " + (j.error && j.error.message || ""); }catch(e){}
+        throw new Error(msg);
       }
+      const rd = r.body.getReader(), dec = new TextDecoder(), blocks = {};
+      let buf = "", stop = "", turn = "";
+      while(true){
+        const {done, value} = await rd.read();
+        if(done) break;
+        buf += dec.decode(value, {stream:true});
+        const lines = buf.split("\n"); buf = lines.pop();
+        for(const ln of lines){
+          if(!ln.startsWith("data:")) continue;
+          try{
+            const j = JSON.parse(ln.slice(5));
+            if(j.type === "content_block_start"){ const cb = j.content_block; blocks[j.index] = {t:cb.type, id:cb.id, name:cb.name, json:""}; }
+            else if(j.type === "content_block_delta" && j.delta){
+              if(j.delta.text){ turn += j.delta.text; full += j.delta.text; out.textContent = full; chat.scrollTop = chat.scrollHeight; }
+              else if(j.delta.partial_json != null && blocks[j.index]) blocks[j.index].json += j.delta.partial_json;
+            }
+            else if(j.type === "message_delta" && j.delta && j.delta.stop_reason) stop = j.delta.stop_reason;
+          }catch(e){}
+        }
+      }
+      if(stop !== "tool_use") break;
+      const content = [], results = [];
+      if(turn) content.push({type:"text", text:turn});
+      for(const b of Object.values(blocks).filter(x => x.t === "tool_use")){
+        let args = {}; try{ args = JSON.parse(b.json || "{}"); }catch(e){}
+        content.push({type:"tool_use", id:b.id, name:b.name, input:args});
+        results.push({type:"tool_result", tool_use_id:b.id, content:runTool(b.name, args)});
+      }
+      msgs.push({role:"assistant", content}, {role:"user", content:results});
     }
     if(!full) throw new Error("Empty reply");
     history.push({role:"assistant", content:full});
